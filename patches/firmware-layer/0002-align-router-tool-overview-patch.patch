@@ -1,0 +1,15 @@
+--- a/package/emortal/luci-app-router-tool/patches/003-align-overview-port-traffic-counters.patch
++++ b/package/emortal/luci-app-router-tool/patches/003-align-overview-port-traffic-counters.patch
+@@ -33,10 +33,11 @@
+  			if (psePower) {
+ --- a/root/usr/share/ucode/luci/template/admin_status/overview-router-tool.ut
+ +++ b/root/usr/share/ucode/luci/template/admin_status/overview-router-tool.ut
+-@@ -62,7 +62,7 @@ function renderBadge(icon, title) {
++@@ -64,8 +64,8 @@ function renderBadge(icon, title) {
+  
+  <script>
+  	L.require('ui').then(function(ui) {
++ 		statusUI = ui;
+ -		ui.instantiateView('status/index');
+ +		ui.instantiateView('status/index-router-tool');
+  	});
