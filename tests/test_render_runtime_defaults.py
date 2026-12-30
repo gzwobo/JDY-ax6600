@@ -49,6 +49,12 @@ class RuntimeDefaultsTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertIn("LOCAL_ONLY_FEEDS='openclash passwall'", rendered)
         self.assertIn("/etc/apk/repositories.d/distfeeds.list", rendered)
+        self.assertIn("LUCI_LANG='zh_cn'", rendered)
+        self.assertIn("uci -q set luci.main.lang=\"$LUCI_LANG\"", rendered)
+        self.assertIn("uci -q set dhcp.lan.dhcpv4='server'", rendered)
+        self.assertIn("Allow-AX6600-LAN-DHCP", rendered)
+        self.assertIn("Allow-AX6600-LAN-Admin", rendered)
+        self.assertIn("FIRSTBOOT_MARK='/etc/ax6600-firstboot-applied'", rendered)
 
 
 if __name__ == "__main__":

@@ -341,7 +341,7 @@ jobs:
           path: .ccache
           key: ${{ steps.restore-ccache-cache.outputs.cache-primary-key }}
 
-      - name: Verify embedded APK repository policy
+      - name: Verify embedded runtime defaults and overlay
         run: |
           runtime_script="$(find work/source/build_dir -type f -path '*/root-*/etc/uci-defaults/99-ax6600-defaults' -print -quit)"
           if [ -z "${runtime_script}" ]; then
@@ -350,11 +350,36 @@ jobs:
           fi
           grep -F 'LOCAL_ONLY_FEEDS=' "${runtime_script}"
           grep -F '/etc/apk/repositories.d/distfeeds.list' "${runtime_script}"
+          # First-boot LAN DHCP + firewall self-healing and Chinese LuCI default
+          grep -F "LUCI_LANG='zh_cn'" "${runtime_script}"
+          grep -F "uci -q set luci.main.lang=\"\$LUCI_LANG\"" "${runtime_script}"
+          grep -F "uci -q set dhcp.lan.dhcpv4='server'" "${runtime_script}"
+          grep -F 'Allow-AX6600-LAN-DHCP' "${runtime_script}"
+          grep -F 'Allow-AX6600-LAN-Admin' "${runtime_script}"
+          grep -F "/etc/ax6600-firstboot-applied" "${runtime_script}"
+          # Classic Lua Dockerman + iStore overlay and keep.d marker
+          overlay_root="$(dirname "$(dirname "$(dirname "$runtime_script")")")"
+          for f in \
+            etc/uci-defaults/95-athena-overlay-setup \
+            lib/upgrade/keep.d/ax6600-firstboot \
+            etc/init.d/dockerman \
+            usr/lib/lua/luci/controller/dockerman.lua \
+            usr/lib/lua/luci/i18n/dockerman.zh-cn.lmo \
+            etc/init.d/istore \
+            usr/lib/lua/luci/controller/store.lua \
+            usr/lib/lua/luci/i18n/iStore.zh-cn.lmo; do
+            if [ ! -f "${overlay_root}/$f" ]; then
+              echo "::error::missing built overlay file: $f"
+              exit 1
+            fi
+          done
           {
-            echo "# APK Repository Policy"
+            echo "# Runtime Defaults And Overlay Policy"
             echo
             echo "- embedded runtime policy: ${runtime_script}"
             echo "- local-only custom feeds are disabled on first boot"
+            echo "- first-boot LAN DHCP/firewall self-healing and Chinese LuCI default are embedded"
+            echo "- classic Dockerman + iStore overlay and keep.d marker are embedded"
           } > reports/apk-repositories-build.md
 
       - name: Collect firmware artifacts
