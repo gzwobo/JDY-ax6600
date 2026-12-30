@@ -226,8 +226,16 @@ jobs:
 
       - name: Prepare Rust toolchain
         run: |
-          cd work/source
-          bash "$GITHUB_WORKSPACE/.github/scripts/prepare-rust.sh"
+          if [ -f work/source/feeds/packages/lang/rust/rust-values.mk ]; then
+            cd work/source
+            bash "$GITHUB_WORKSPACE/.github/scripts/prepare-rust.sh"
+          else
+            echo "Rust feed package was removed upstream; skipping runner Rust override."
+            if grep -Eq '^CONFIG_PACKAGE_rust=y$' build/ax6600/final.config; then
+              echo "::error::CONFIG_PACKAGE_rust is enabled but rust-values.mk is missing from the packages feed" >&2
+              exit 1
+            fi
+          fi
 
       - name: Render defconfig focus report
         run: |
