@@ -3,7 +3,7 @@
 @@ -1,5 +1,5 @@
  src-git packages https://github.com/immortalwrt/packages.git
 -src-git luci https://github.com/immortalwrt/luci.git
-+src-git luci https://github.com/immortalwrt/luci.git^57e24653d593
++src-git-full luci https://github.com/immortalwrt/luci.git^57e24653d5931293931b947fee37d92ceb5f9c61
  src-git routing https://github.com/VIKINGYFY/routing.git
  src-git telephony https://github.com/VIKINGYFY/telephony.git
  src-git video https://github.com/openwrt/video.git
