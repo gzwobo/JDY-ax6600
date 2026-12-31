@@ -48,12 +48,11 @@ jobs:
           CONFIG_TARGET_armsr_armv8_DEVICE_generic=y
           EOF
           make defconfig
-          make -j$(nproc) target/linux/prepare
+          make -j$(nproc) target/linux/install || make -j$(nproc)
           KCFG=$(ls build_dir/target-*/linux-armsr_armv8/linux-6.12.*/.config | head -1)
           echo "=== kernel cgroup config: $KCFG ==="
           grep -E '^CONFIG_CGROUPS=|^CONFIG_CGROUP_DEVICE=|^CONFIG_CGROUP_FREEZER=' "$KCFG"
           grep -q '^CONFIG_CGROUP_DEVICE=y$' "$KCFG"
-          make -j$(nproc) target/linux/install || make -j$(nproc)
           echo "=== built images ==="
           ls -lh bin/targets/armsr/armv8/*initramfs-kernel.bin
 
