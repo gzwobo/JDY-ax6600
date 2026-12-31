@@ -18,9 +18,11 @@ jobs:
       - name: Enable Docker cgroup support
         run: |
           cat >> target/linux/armsr/armv8/config-6.12 <<'EOF'
+          CONFIG_CGROUPS=y
           CONFIG_CGROUP_DEVICE=y
           CONFIG_CGROUP_FREEZER=y
           CONFIG_CGROUP_BPF=y
+          CONFIG_BPF_SYSCALL=y
           CONFIG_NAMESPACES=y
           CONFIG_VETH=y
           CONFIG_BRIDGE=y
@@ -46,8 +48,11 @@ jobs:
           CONFIG_TARGET_armsr_armv8_DEVICE_generic=y
           EOF
           make defconfig
-          echo "=== cgroup config ==="
-          grep -E 'CONFIG_CGROUPS|CONFIG_CGROUP_DEVICE|CONFIG_CGROUP_FREEZER' .config || true
+          make -j$(nproc) target/linux/prepare
+          KCFG=$(ls build_dir/target-*/linux-armsr_armv8/linux-6.12.*/.config | head -1)
+          echo "=== kernel cgroup config: $KCFG ==="
+          grep -E '^CONFIG_CGROUPS=|^CONFIG_CGROUP_DEVICE=|^CONFIG_CGROUP_FREEZER=' "$KCFG"
+          grep -q '^CONFIG_CGROUP_DEVICE=y$' "$KCFG"
           make -j$(nproc) target/linux/install || make -j$(nproc)
           echo "=== built images ==="
           ls -lh bin/targets/armsr/armv8/*initramfs-kernel.bin
