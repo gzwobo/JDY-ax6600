@@ -382,6 +382,11 @@ jobs:
               exit 1
             fi
           done
+          # Classic Dockerman requires its UCI section to render the config page
+          grep -F "set dockerd.dockerman='dockerman'" \
+            "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
+          grep -F "dockerd.dockerman.socket_path" \
+            "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
           {
             echo "# Runtime Defaults And Overlay Policy"
             echo

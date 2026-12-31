@@ -14,6 +14,25 @@ if [ -f /etc/config/dockerd ]; then
 fi
 [ -d /mnt/mmcblk0p27 ] && mkdir -p /mnt/mmcblk0p27/docker
 
+# 1b) 经典 Dockerman 客户端 UCI 段：本镜像未安装上游 luci-app-dockerman 包，
+#     其自带的 uci-defaults 不会执行；若缺少 dockerman 段则按其上游默认值补齐，
+#     否则「Docker - 配置」页的 DockerMan 设置（套接字路径/远程实例/访问控制）为空。
+#     已有用户配置一律不覆盖。
+if [ -f /etc/config/dockerd ] && ! uci -q get dockerd.dockerman >/dev/null 2>&1; then
+	uci -q set dockerd.dockerman='dockerman'
+	uci -q set dockerd.dockerman.socket_path='/var/run/docker.sock'
+	uci -q set dockerd.dockerman.status_path='/tmp/.docker_action_status'
+	uci -q set dockerd.dockerman.debug='false'
+	uci -q set dockerd.dockerman.debug_path='/tmp/.docker_debug'
+	uci -q set dockerd.dockerman.remote_endpoint='0'
+	uci -q add_list dockerd.dockerman.ac_allowed_interface='br-lan'
+	uci -q commit dockerd
+fi
+if [ -z "$(uci -q get uhttpd.main.script_timeout 2>/dev/null || true)" ]; then
+	uci -q set uhttpd.main.script_timeout='3600'
+	uci -q commit uhttpd
+fi
+
 # 2) fw4：Docker 区域以及与 lan/wan 的三向转发（否则 Docker 29 + fw4 下容器不能出网、局域网也访问不了映射端口）
 # 严格只补齐 docker 相关段，绝不改写 lan/wan 默认区域或 DHCP/LuCI 管理入口
 if [ -f /etc/config/firewall ]; then
