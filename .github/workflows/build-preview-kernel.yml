@@ -17,6 +17,9 @@ jobs:
 
       - name: Enable Docker cgroup support
         run: |
+          # OpenWrt's kernel .config is driven by CONFIG_KERNEL_* in the top-level
+          # .config (include/kernel-defaults.mk copies CONFIG_KERNEL_* to
+          # .config.target, which overrides target/linux/*/config-* fragments).
           cat >> target/linux/armsr/armv8/config-6.12 <<'EOF'
           CONFIG_CGROUPS=y
           CONFIG_CGROUP_DEVICE=y
@@ -46,6 +49,19 @@ jobs:
           CONFIG_TARGET_armsr=y
           CONFIG_TARGET_armsr_armv8=y
           CONFIG_TARGET_armsr_armv8_DEVICE_generic=y
+          CONFIG_KERNEL_CGROUPS=y
+          CONFIG_KERNEL_CGROUP_DEVICE=y
+          CONFIG_KERNEL_CGROUP_FREEZER=y
+          CONFIG_KERNEL_CGROUP_BPF=y
+          CONFIG_KERNEL_BPF_SYSCALL=y
+          CONFIG_KERNEL_NAMESPACES=y
+          CONFIG_KERNEL_VETH=y
+          CONFIG_KERNEL_BRIDGE=y
+          CONFIG_KERNEL_NETFILTER=y
+          CONFIG_KERNEL_NF_NAT=y
+          CONFIG_KERNEL_NF_CONNTRACK=y
+          CONFIG_KERNEL_BRIDGE_NETFILTER=y
+          CONFIG_KERNEL_NETLINK_DIAG=y
           EOF
           make defconfig
           make -j$(nproc) target/linux/install || make -j$(nproc)
