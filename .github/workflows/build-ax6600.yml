@@ -373,6 +373,7 @@ jobs:
             etc/init.d/dockerman \
             usr/lib/lua/luci/controller/dockerman.lua \
             usr/lib/lua/luci/i18n/dockerman.zh-cn.lmo \
+            usr/share/rpcd/acl.d/luci-app-dockerman.json \
             etc/init.d/istore \
             usr/lib/lua/luci/controller/store.lua \
             usr/lib/lua/luci/i18n/iStore.zh-cn.lmo; do
