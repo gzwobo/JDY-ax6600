@@ -387,6 +387,11 @@ jobs:
             "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
           grep -F "dockerd.dockerman.socket_path" \
             "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
+          # Docker bridge network interface referenced by the docker firewall zone
+          grep -F "network.docker='interface'" \
+            "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
+          grep -F "network.docker.device='docker0'" \
+            "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
           {
             echo "# Runtime Defaults And Overlay Policy"
             echo
