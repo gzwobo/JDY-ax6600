@@ -2,10 +2,10 @@
 # 99-default-wifi: first-boot AX6600 (JDCloud RE-CS-02) Wi-Fi defaults.
 #
 # /etc/init.d/boot runs `wifi config` before uci-defaults, so the stock
-# mac80211.uc template has already written /etc/config/wireless (US country,
-# hostname-derived SSID) when this script runs. 99-ax6600-defaults creates the
-# pending flag inside its first-boot-only block; preserved-config sysupgrades
-# never create it, so user Wi-Fi settings are left untouched.
+# mac80211.uc template has already written /etc/config/wireless when this
+# script runs. 99-ax6600-defaults creates the pending flag inside its
+# first-boot-only block; preserved-config sysupgrades never create it, so
+# user Wi-Fi settings are left untouched.
 
 WIFI_PENDING='/etc/ax6600-wifi-defaults-pending'
 WIFI_CFG='/etc/config/wireless'
@@ -21,18 +21,55 @@ if [ ! -s "$WIFI_CFG" ]; then
 	exit 0
 fi
 
-# Country CN on every radio so the channel plan and TX power limits follow CN.
+# Upgrade the width of the generated htmode while preserving the highest
+# PHY generation the radio actually supports (HE / EHT / VHT / HT).
+upgrade_htmode() {
+	local section="$1" width="$2" cur prefix
+	cur="$(uci -q get "wireless.${section}.htmode" 2>/dev/null || true)"
+	case "$cur" in
+		HE*)   prefix='HE' ;;
+		EHT*)  prefix='EHT' ;;
+		VHT*)  prefix='VHT' ;;
+		HT*)   prefix='HT' ;;
+		*)     return 0 ;;
+	esac
+	uci -q set "wireless.${section}.htmode=${prefix}${width}"
+}
+
+# Country CN on every radio so the channel plan and TX power limits follow CN,
+# and tune width / ACS for both bands:
+#   2.4 GHz: HE40 (20/40 MHz), disable 802.11b legacy rates for efficiency
+#   5 GHz:   HE80 (20/40/80 MHz), exclude DFS channels from ACS to avoid
+#            radar-triggered channel switches and client disconnects
+#   both:    cell_density=0 (full TX power within CN regulatory limits)
 for section in $(uci -q show wireless | sed -n 's/^wireless\.\([^=]*\)=wifi-device$/\1/p'); do
 	uci -q set "wireless.${section}.country=${WIFI_COUNTRY}"
 	uci -q set "wireless.${section}.disabled='0'"
+	uci -q set "wireless.${section}.cell_density='0'"
+	case "$(uci -q get "wireless.${section}.band" 2>/dev/null || true)" in
+		2g)
+			uci -q set "wireless.${section}.channel='auto'"
+			upgrade_htmode "$section" '40'
+			uci -q set "wireless.${section}.legacy_rates='0'"
+			;;
+		5g)
+			uci -q set "wireless.${section}.channel='auto'"
+			upgrade_htmode "$section" '80'
+			uci -q set "wireless.${section}.acs_exclude_dfs='1'"
+			;;
+	esac
 done
 
-# Default WPA2-PSK AP on every band with the manifest SSID / key.
+# Default WPA2-PSK (AES-CCMP) AP on every band with the manifest SSID / key.
+# PMF optional (ieee80211w=1) improves security without breaking older IoT
+# clients the way required PMF (2) can.
 for section in $(uci -q show wireless | sed -n 's/^wireless\.\([^=]*\)=wifi-iface$/\1/p'); do
 	[ "$(uci -q get "wireless.${section}.mode" 2>/dev/null || true)" = 'ap' ] || continue
 	uci -q set "wireless.${section}.ssid=${WIFI_SSID}"
-	uci -q set "wireless.${section}.encryption='psk2'"
+	uci -q set "wireless.${section}.encryption='psk2+ccmp'"
 	uci -q set "wireless.${section}.key=${WIFI_KEY}"
+	uci -q set "wireless.${section}.ieee80211w='1'"
+	uci -q set "wireless.${section}.wmm='1'"
 	uci -q set "wireless.${section}.disabled='0'"
 done
 

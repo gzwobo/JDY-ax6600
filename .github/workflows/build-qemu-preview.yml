@@ -1,0 +1,209 @@
+name: Build QEMU LuCI preview image
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - name: Checkout AX6600 control plane and overlay
+        uses: actions/checkout@v4
+        with:
+          path: ax6600-firmware
+
+      - name: Checkout OpenWrt 25.12 for armsr/armv8
+        uses: actions/checkout@v4
+        with:
+          repository: openwrt/openwrt
+          ref: openwrt-25.12
+          fetch-depth: 1
+          path: openwrt
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib \
+            g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools \
+            rsync swig unzip zlib1g-dev file wget qemu-system-arm qemu-efi-aarch64
+
+      - name: Seed AX6600 LuCI overlay into OpenWrt files/
+        working-directory: ax6600-firmware
+        run: |
+          python3 scripts/render_runtime_defaults.py --output runtime-99-ax6600-defaults
+          mkdir -p ../openwrt/files
+          cp -a config/ax6600/custom-overlay/. ../openwrt/files/
+          cp runtime-99-ax6600-defaults ../openwrt/files/etc/uci-defaults/99-ax6600-defaults
+          chmod 0755 ../openwrt/files/etc/uci-defaults/99-ax6600-defaults
+          # Preview-only: armsr has no eMMC data partition; keep Docker data on overlay.
+          cat > ../openwrt/files/etc/uci-defaults/98-preview-docker <<'EOF'
+          #!/bin/sh
+          uci -q set dockerd.globals.data_root='/opt/docker/'
+          uci -q commit dockerd
+          rm -f /etc/uci-defaults/98-preview-docker
+          exit 0
+          EOF
+          chmod 0755 ../openwrt/files/etc/uci-defaults/98-preview-docker
+          # Preview-only login password so the screenshot can show the full dashboard.
+          python3 - <<'PY'
+          import crypt
+          with open('../openwrt/files/etc/shadow', 'w') as f:
+              f.write('root:%s:0:99999:7:::\n' % crypt.crypt('password', crypt.mksalt(crypt.METHOD_SHA512)))
+          PY
+          chmod 0600 ../openwrt/files/etc/shadow
+          echo "=== overlay seeded ==="
+          find ../openwrt/files/etc/uci-defaults -maxdepth 1 -type f -printf '%f\n' | sort
+
+      - name: Configure preview image
+        working-directory: openwrt
+        run: |
+          cat > .config <<'EOF'
+          CONFIG_TARGET_armsr=y
+          CONFIG_TARGET_armsr_armv8=y
+          CONFIG_TARGET_armsr_armv8_DEVICE_generic=y
+          CONFIG_KERNEL_CGROUPS=y
+          CONFIG_KERNEL_CGROUP_DEVICE=y
+          CONFIG_KERNEL_CGROUP_FREEZER=y
+          CONFIG_KERNEL_CGROUP_BPF=y
+          CONFIG_KERNEL_BPF_SYSCALL=y
+          CONFIG_KERNEL_NAMESPACES=y
+          CONFIG_KERNEL_VETH=y
+          CONFIG_KERNEL_BRIDGE=y
+          CONFIG_KERNEL_NETFILTER=y
+          CONFIG_KERNEL_NF_NAT=y
+          CONFIG_KERNEL_NF_CONNTRACK=y
+          CONFIG_KERNEL_BRIDGE_NETFILTER=y
+          CONFIG_KERNEL_NETLINK_DIAG=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-theme-argon=y
+          CONFIG_PACKAGE_luci-compat=y
+          CONFIG_PACKAGE_luci-lua-runtime=y
+          CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+          CONFIG_PACKAGE_luci-app-firewall=y
+          CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
+          CONFIG_PACKAGE_luci-app-package-manager=y
+          CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y
+          CONFIG_PACKAGE_dnsmasq-full=y
+          CONFIG_PACKAGE_dockerd=y
+          CONFIG_PACKAGE_docker=y
+          CONFIG_PACKAGE_kmod-veth=y
+          CONFIG_PACKAGE_kmod-nft-compat=y
+          CONFIG_PACKAGE_iptables-nft=y
+          EOF
+          make defconfig
+          echo "=== resolved key symbols ==="
+          grep -E '^(CONFIG_TARGET_armsr_armv8_DEVICE_generic|CONFIG_PACKAGE_luci-theme-argon|CONFIG_PACKAGE_luci-compat|CONFIG_PACKAGE_luci-lua-runtime|CONFIG_PACKAGE_dockerd|CONFIG_KERNEL_CGROUP_DEVICE)=' .config
+
+      - name: Build preview image
+        working-directory: openwrt
+        run: |
+          make -j$(nproc)
+          echo "=== built images ==="
+          ls -lh bin/targets/armsr/armv8/
+
+      - name: Package QEMU runnable artifact
+        run: |
+          mkdir -p qemu-preview
+          IMG=$(ls openwrt/bin/targets/armsr/armv8/*ext4-combined-efi.img.gz | head -1)
+          if [ -z "$IMG" ]; then
+            IMG=$(ls openwrt/bin/targets/armsr/armv8/*squashfs-combined-efi.img.gz | head -1)
+          fi
+          gzip -dc "$IMG" > qemu-preview/preview-arm64.img
+          cp openwrt/bin/targets/armsr/armv8/*initramfs-kernel.bin qemu-preview/ 2>/dev/null || true
+          cat > qemu-preview/start-qemu.sh <<'EOF'
+          #!/bin/sh
+          # Run the AX6600 LuCI preview on Linux with qemu-system-aarch64 installed.
+          # Then open http://127.0.0.1:18080/cgi-bin/luci  (root / password)
+          exec qemu-system-aarch64 \
+            -M virt -cpu cortex-a57 -m 1024 -nographic \
+            -bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd \
+            -drive file="$(dirname "$0")/preview-arm64.img,format=raw,if=none,id=hd0" \
+            -device virtio-blk-device,drive=hd0 \
+            -netdev user,id=net0,hostfwd=tcp::18080-:80,hostfwd=tcp::18022-:22 \
+            -device virtio-net-device,netdev=net0
+          EOF
+          chmod +x qemu-preview/start-qemu.sh
+          ls -lh qemu-preview/
+
+      - name: Boot preview in QEMU
+        run: |
+          qemu-system-aarch64 \
+            -M virt -cpu cortex-a57 -m 1024 -nographic \
+            -bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd \
+            -drive file=qemu-preview/preview-arm64.img,format=raw,if=none,id=hd0 \
+            -device virtio-blk-device,drive=hd0 \
+            -netdev user,id=net0,hostfwd=tcp::18080-:80,hostfwd=tcp::18022-:22 \
+            -device virtio-net-device,netdev=net0 \
+            -daemonize -pidfile /tmp/qemu-preview.pid
+          echo "QEMU PID: $(cat /tmp/qemu-preview.pid)"
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:18080/cgi-bin/luci -o /tmp/luci-login.html; then
+              echo "LuCI responded after $((i*5))s"
+              break
+            fi
+            sleep 5
+          done
+          test -s /tmp/luci-login.html || { echo "LuCI did not respond"; exit 1; }
+          head -c 300 /tmp/luci-login.html
+
+      - name: Capture LuCI screenshots
+        run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import time
+
+          base = 'http://127.0.0.1:18080/cgi-bin/luci'
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page(viewport={'width': 1440, 'height': 900})
+              page.goto(base, wait_until='domcontentloaded', timeout=60000)
+              if page.locator('input[name="password"]').count():
+                  page.fill('input[name="password"]', 'password')
+                  page.locator('button[type="submit"], input[type="submit"]').first.click()
+                  page.wait_for_load_state('domcontentloaded', timeout=60000)
+              time.sleep(3)
+              page.screenshot(path='preview-luci-dashboard.png', full_page=True)
+              with open('preview-menu.txt', 'w', encoding='utf-8') as f:
+                  f.write(page.locator('body').inner_text())
+              for name, path in [
+                  ('preview-luci-istore.png', '/admin/store'),
+                  ('preview-luci-docker.png', '/admin/docker'),
+                  ('preview-luci-wifi.png', '/admin/network/wireless'),
+              ]:
+                  try:
+                      page.goto(base + path, wait_until='domcontentloaded', timeout=30000)
+                      time.sleep(2)
+                      page.screenshot(path=name, full_page=True)
+                  except Exception as e:
+                      print('skip', name, e)
+              browser.close()
+          PY
+          echo "=== menu text (first 60 lines) ==="
+          head -60 preview-menu.txt
+
+      - name: Stop QEMU
+        if: always()
+        run: |
+          if [ -f /tmp/qemu-preview.pid ]; then
+            kill "$(cat /tmp/qemu-preview.pid)" 2>/dev/null || true
+          fi
+
+      - name: Upload QEMU preview image
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-preview-arm64
+          path: qemu-preview/
+          retention-days: 14
+
+      - name: Upload LuCI screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qemu-preview-screenshots
+          path: |
+            preview-luci-*.png
+            preview-menu.txt
+          retention-days: 14
