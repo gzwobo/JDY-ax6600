@@ -134,11 +134,12 @@ jobs:
 
       - name: Boot preview in QEMU
         run: |
+          KERNEL=$(ls qemu-preview/*initramfs-kernel.bin | head -1)
+          echo "Booting initramfs kernel: $KERNEL"
           qemu-system-aarch64 \
-            -M virt -cpu cortex-a57 -m 1024 -nographic \
-            -bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd \
-            -drive file=qemu-preview/preview-arm64.img,format=raw,if=none,id=hd0 \
-            -device virtio-blk-device,drive=hd0 \
+            -M virt -cpu cortex-a57 -m 1024 -display none \
+            -serial file:qemu-serial.log \
+            -kernel "$KERNEL" \
             -netdev user,id=net0,hostfwd=tcp::18080-:80,hostfwd=tcp::18022-:22 \
             -device virtio-net-device,netdev=net0 \
             -daemonize -pidfile /tmp/qemu-preview.pid
@@ -150,7 +151,11 @@ jobs:
             fi
             sleep 5
           done
-          test -s /tmp/luci-login.html || { echo "LuCI did not respond"; exit 1; }
+          if [ ! -s /tmp/luci-login.html ]; then
+            echo "=== LuCI did not respond; serial console tail ==="
+            tail -80 qemu-serial.log || true
+            exit 1
+          fi
           head -c 300 /tmp/luci-login.html
 
       - name: Capture LuCI screenshots
@@ -199,6 +204,7 @@ jobs:
 
       - name: Upload QEMU preview image
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: qemu-preview-arm64
           path: qemu-preview/
@@ -212,4 +218,5 @@ jobs:
           path: |
             preview-luci-*.png
             preview-menu.txt
+            qemu-serial.log
           retention-days: 14
