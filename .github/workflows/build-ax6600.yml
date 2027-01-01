@@ -382,6 +382,19 @@ jobs:
               exit 1
             fi
           done
+          # Overlay shell scripts must stay LF: a CRLF shebang makes BusyBox
+          # report "not found" and silently skip the first-boot defaults.
+          crlf_scripts="$(grep -rlU $'\r' \
+            "${overlay_root}/etc/uci-defaults" \
+            "${overlay_root}/etc/init.d" \
+            "${overlay_root}/usr/libexec" 2>/dev/null | while read -r f; do
+              head -c 2 "$f" | grep -q '#!' && echo "$f"
+            done || true)"
+          if [ -n "${crlf_scripts}" ]; then
+            echo "::error::CRLF line endings found in overlay scripts:"
+            echo "${crlf_scripts}"
+            exit 1
+          fi
           # Classic Dockerman requires its UCI section to render the config page
           grep -F "set dockerd.dockerman='dockerman'" \
             "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"

@@ -1,0 +1,11 @@
+# First-boot / init scripts in the overlay must keep LF line endings on every
+# platform: a CRLF shebang makes BusyBox report "not found" and silently skips
+# the script on the device.
+config/ax6600/custom-overlay/bin/is-opkg text eol=lf
+config/ax6600/custom-overlay/etc/init.d/* text eol=lf
+config/ax6600/custom-overlay/etc/uci-defaults/* text eol=lf
+config/ax6600/custom-overlay/usr/libexec/istore/* text eol=lf
+config/ax6600/custom-overlay/usr/libexec/istore/ipv4-bin/* text eol=lf
+config/ax6600/custom-overlay/usr/libexec/istore/mirror-bin/* text eol=lf
+config/ax6600/custom-overlay/usr/libexec/istoree/* text eol=lf
+config/ax6600/custom-overlay/usr/libexec/taskd text eol=lf
