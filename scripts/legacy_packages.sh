@@ -111,6 +111,18 @@ UPDATE_PACKAGE "athena-led" "unraveloop/JDC-AX6600-Athena-LED-Controller" "v2.4.
 rm -rf ./emortal/luci-app-athena-led
 echo "Removed built-in emortal/luci-app-athena-led (i18n conflict source)"
 
+# b53e8d0 新源码基线自带 ./viking/luci-app-athena-led (20261224-r2)，它也安装
+# etc/config/athena_led 与 etc/init.d/athena_led（且 init 脚本指向 /usr/sbin/athena-led，
+# 与天气版 v2.4.0 的 /usr/bin/athena-led 不一致），导致 APK 安装期
+# "trying to overwrite ... owned by athena-led-2.4.0-r1" 失败。
+# 服务脚本与配置只保留天气版 athena-led；LuCI 前端包仅保留 htdocs / po / uci-defaults。
+if [ -d ./viking/luci-app-athena-led/root/etc ]; then
+	rm -rf ./viking/luci-app-athena-led/root/etc/config \
+	       ./viking/luci-app-athena-led/root/etc/init.d
+	sed -i '/^define Package\/$(PKG_NAME)\/conffiles$/,/^endef$/d' ./viking/luci-app-athena-led/Makefile
+	echo "Stripped duplicate athena_led config/init from ./viking/luci-app-athena-led"
+fi
+
 # 根治（第二道）：luci-i18n-athena-led-zh-cn 符号由 Kconfig default/select 强制选中，
 # 用 =n 或 defconfig 后 sed 都会在 make 阶段被重算回 =y（已实证两次），关不掉就让
 # 它真实产出：补一个空的 zh-cn 语言包壳。真正中文翻译已由天气版 luci-app-athena-led
