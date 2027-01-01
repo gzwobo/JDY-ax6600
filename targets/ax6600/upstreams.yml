@@ -4,9 +4,9 @@ repositories:
     role: primary-source
     repo: VIKINGYFY/immortalwrt
     branch: owrt
-    ref: 56e3bd61a54caab1171bb7a56a346a5593ed4092
+    ref: 5dc2fa24b25344ffdbe9eb97e1639541495801e3
     enabled: true
-    note: AX6600 baseline pinned to the 2027-01-01 owrt tip (ath11k/NSS, ipq60xx RE-CS and PPE/QoS fixes plus mac80211/PPE offload fixes); supersedes the 2026-12-28 b53e8d0 pin.
+    note: AX6600 baseline pinned to the 2027-01-01 owrt tip (ath11k/NSS, ipq60xx RE-CS and PPE/QoS fixes plus mac80211/PPE offload fixes); supersedes the earlier b53e8d0 and 56e3bd61 pins.
   source-upstream:
     role: upstream-source
     repo: ones20250/immortalwrt_ipq

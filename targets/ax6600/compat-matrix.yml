@@ -5,6 +5,17 @@ current_selection:
   source_branch: owrt
   release_channel: stable
 known_good:
+- id: build-jdy-owrt-5dc2fa2
+  source_repo: VIKINGYFY/immortalwrt
+  source_branch: owrt
+  source_commit: 5dc2fa24b25344ffdbe9eb97e1639541495801e3
+  kernel_line: '6.18'
+  nss_firmware_version: '12.5'
+  config_profile: IPQ60XX-WIFI-YES
+  patch_set_version: firmware-layer-v1
+  build_status: success
+  runtime_validation_status: pending
+  notes: Latest owrt tip (2027-01-01) refreshed build with AX6600 defaults (LAN 192.168.2.1, SSID kam, classic Dockerman, iStore overlay, full zh-cn/zh_Hans localization); hardware runtime qualification remains pending.
 - id: build-jdy-owrt-56e3bd6
   source_repo: VIKINGYFY/immortalwrt
   source_branch: owrt

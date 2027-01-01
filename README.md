@@ -10,7 +10,7 @@ English documentation is available below.
 
 - 目标设备：`JDCloud RE-CS-02 / AX6600`
 - OpenWrt target：`qualcommax/ipq60xx`
-- 默认源码：`VIKINGYFY/immortalwrt@owrt`（固定到 2027-01-01 最新优化提交 `56e3bd61a5`）
+- 默认源码：`VIKINGYFY/immortalwrt@owrt`（固定到 2027-01-01 最新优化提交 `5dc2fa24b2`）
 - 固件产物：同时生成 `factory.bin` 和 `sysupgrade.bin`
 - 默认 LAN：`192.168.2.1`（管理密码为空，首次登录直接进入 LuCI）
 - 默认无线：SSID `kam`，密码 `12345678`（WPA2-PSK / AES，国家码 CN，首次开机自动写入）
@@ -158,7 +158,7 @@ This repository is the product layer of the firmware line. It does not simply co
 
 - Device: `JDCloud RE-CS-02 / AX6600`
 - OpenWrt target: `qualcommax/ipq60xx`
-- Default source: `VIKINGYFY/immortalwrt@owrt` (pinned to the 2027-01-01 tip `56e3bd61a5`)
+- Default source: `VIKINGYFY/immortalwrt@owrt` (pinned to the 2027-01-01 tip `5dc2fa24b2`)
 - Firmware artifacts: both `factory.bin` and `sysupgrade.bin`
 - Default LAN: `192.168.2.1` (empty root password; LuCI opens directly on first login)
 - Default Wi-Fi: SSID `kam`, key `12345678` (WPA2-PSK/AES, country CN, seeded on first boot)
