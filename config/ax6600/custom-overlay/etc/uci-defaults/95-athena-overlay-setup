@@ -33,6 +33,18 @@ if [ -z "$(uci -q get uhttpd.main.script_timeout 2>/dev/null || true)" ]; then
 	uci -q commit uhttpd
 fi
 
+# 1c) Docker 桥接网络接口：下面第 2) 段的防火墙 docker 区域与转发规则引用
+#     network 'docker'，但经典 Dockerman 不会创建该接口；缺少时「网络-接口」
+#     页看不到 docker 网卡，fw4 的 docker 区域也无法匹配 docker0。仅在缺失时
+#     补齐，不覆盖用户自定义的接口配置。
+if [ -f /etc/config/network ] && ! uci -q get network.docker >/dev/null 2>&1; then
+	uci -q set network.docker='interface'
+	uci -q set network.docker.proto='none'
+	uci -q set network.docker.device='docker0'
+	uci -q set network.docker.auto='1'
+	uci -q commit network
+fi
+
 # 2) fw4：Docker 区域以及与 lan/wan 的三向转发（否则 Docker 29 + fw4 下容器不能出网、局域网也访问不了映射端口）
 # 严格只补齐 docker 相关段，绝不改写 lan/wan 默认区域或 DHCP/LuCI 管理入口
 if [ -f /etc/config/firewall ]; then
