@@ -1,0 +1,41 @@
+#!/bin/sh
+# 99-default-wifi: first-boot AX6600 (JDCloud RE-CS-02) Wi-Fi defaults.
+#
+# /etc/init.d/boot runs `wifi config` before uci-defaults, so the stock
+# mac80211.uc template has already written /etc/config/wireless (US country,
+# hostname-derived SSID) when this script runs. 99-ax6600-defaults creates the
+# pending flag inside its first-boot-only block; preserved-config sysupgrades
+# never create it, so user Wi-Fi settings are left untouched.
+
+WIFI_PENDING='/etc/ax6600-wifi-defaults-pending'
+WIFI_CFG='/etc/config/wireless'
+WIFI_COUNTRY='CN'
+WIFI_SSID='kam'
+WIFI_KEY='12345678'
+
+[ -f "$WIFI_PENDING" ] || exit 0
+
+# No radio config (no Wi-Fi hardware, or `wifi config` failed): nothing to seed.
+if [ ! -s "$WIFI_CFG" ]; then
+	rm -f "$WIFI_PENDING"
+	exit 0
+fi
+
+# Country CN on every radio so the channel plan and TX power limits follow CN.
+for section in $(uci -q show wireless | sed -n 's/^wireless\.\([^=]*\)=wifi-device$/\1/p'); do
+	uci -q set "wireless.${section}.country=${WIFI_COUNTRY}"
+	uci -q set "wireless.${section}.disabled='0'"
+done
+
+# Default WPA2-PSK AP on every band with the manifest SSID / key.
+for section in $(uci -q show wireless | sed -n 's/^wireless\.\([^=]*\)=wifi-iface$/\1/p'); do
+	[ "$(uci -q get "wireless.${section}.mode" 2>/dev/null || true)" = 'ap' ] || continue
+	uci -q set "wireless.${section}.ssid=${WIFI_SSID}"
+	uci -q set "wireless.${section}.encryption='psk2'"
+	uci -q set "wireless.${section}.key=${WIFI_KEY}"
+	uci -q set "wireless.${section}.disabled='0'"
+done
+
+uci -q commit wireless
+rm -f "$WIFI_PENDING"
+exit 0

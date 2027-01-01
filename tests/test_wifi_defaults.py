@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+from common import load_yaml  # noqa: E402
+
+
+OVERLAY = REPO_ROOT / "config" / "ax6600" / "custom-overlay"
+WIFI_SCRIPT = OVERLAY / "etc" / "uci-defaults" / "99-default-wifi"
+
+
+class DefaultWifiScriptTests(unittest.TestCase):
+    def test_script_is_lf_shebang(self) -> None:
+        data = WIFI_SCRIPT.read_bytes()
+        self.assertTrue(data.startswith(b"#!/bin/sh\n"))
+        self.assertNotIn(b"\r", data)
+
+    def test_script_seeds_cn_country_and_default_ap(self) -> None:
+        text = WIFI_SCRIPT.read_text(encoding="utf-8")
+        for marker in (
+            "WIFI_PENDING='/etc/ax6600-wifi-defaults-pending'",
+            "WIFI_COUNTRY='CN'",
+            'uci -q set "wireless.${section}.country=${WIFI_COUNTRY}"',
+            'uci -q set "wireless.${section}.ssid=${WIFI_SSID}"',
+            "uci -q set \"wireless.${section}.encryption='psk2'\"",
+            'uci -q set "wireless.${section}.key=${WIFI_KEY}"',
+            "uci -q commit wireless",
+            '[ -f "$WIFI_PENDING" ] || exit 0',
+        ):
+            self.assertIn(marker, text)
+
+    def test_script_ssid_and_key_match_manifest(self) -> None:
+        manifest = load_yaml(REPO_ROOT / "targets" / "ax6600" / "manifest.yml")
+        defaults = manifest["network_defaults"]
+        text = WIFI_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(f"WIFI_SSID='{defaults['ssid']}'", text)
+        self.assertIn(f"WIFI_KEY='{defaults['wifi_password_hint']}'", text)
+
+
+class WifiTemplatePatchTests(unittest.TestCase):
+    def test_legacy_settings_switches_mac80211_uc_country_fallback_to_cn(self) -> None:
+        script = (REPO_ROOT / "scripts" / "legacy_settings.sh").read_text(encoding="utf-8")
+        self.assertIn("configured_country || 'US'/configured_country || 'CN'", script)
+        self.assertNotIn("DEFAULT_WIFI_SCRIPT", script)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -4,9 +4,9 @@ repositories:
     role: primary-source
     repo: ones20250/immortalwrt_ipq
     branch: owrt
-    ref: e947ea564637fc4298be0a72ac718c0d8f97bccc
+    ref: b53e8d04d9ec6f6ce3f85029cf42e300c796aae0
     enabled: true
-    note: Legacy AX6600 baseline pinned to the commit running on the reference device.
+    note: AX6600 baseline pinned to the 2026-12-28 owrt tip (ath11k/NSS, ipq60xx RE-CS and PPE/QoS fixes); supersedes the legacy e947ea56 parity pin.
   source-upstream:
     role: upstream-source
     repo: ones20250/immortalwrt_ipq

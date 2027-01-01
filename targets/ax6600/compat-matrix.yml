@@ -5,6 +5,17 @@ current_selection:
   source_branch: owrt
   release_channel: stable
 known_good:
+- id: build-ones20250-owrt-b53e8d0
+  source_repo: ones20250/immortalwrt_ipq
+  source_branch: owrt
+  source_commit: b53e8d04d9ec6f6ce3f85029cf42e300c796aae0
+  kernel_line: '6.18'
+  nss_firmware_version: '12.5'
+  config_profile: IPQ60XX-WIFI-YES
+  patch_set_version: firmware-layer-v1
+  build_status: success
+  runtime_validation_status: pending
+  notes: Legacy AX6600 parity baseline upgraded to the 2026-12-28 owrt tip (ath11k/NSS recovery, wireless country handling, ipq60xx RE-CS PHY fix, PPE/QoS); LuCI feed pinned to 2026-12-24.
 - id: build-ones20250-owrt-e947ea56
   source_repo: ones20250/immortalwrt_ipq
   source_branch: owrt

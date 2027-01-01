@@ -49,18 +49,13 @@ apply_sed_to_matches "./feeds/luci/modules/luci-mod-status/" "10_system.js" "s/(
 
 # =========================================================
 # WiFi 默认配置与安全加固：
-# 1. 兼容现代 ucode 模板 (mac80211.uc) 与经典 shell 模板 (mac80211.sh)，源码构建期原生植入默认配置
-# 2. 注入 uci-defaults 脚本 (99-default-wifi)，仅在全新刷机/无既有配置时生效，保留配置升级绝不破坏用户既有配置
+# 1. 源码构建期把现代 ucode 模板 (mac80211.uc) 的默认国家码回退从 US 改为 CN，
+#    经典 shell 模板 (mac80211.sh) 同步植入 CN + 默认 SSID/密钥。
+# 2. 首次启动的默认国家码/SSID/密钥由 overlay 自带的
+#    /etc/uci-defaults/99-default-wifi 完成（仅全新刷机生效，保留配置升级绝不改动用户既有无线配置）。
 # =========================================================
 TARGET_SSID="${WRT_SSID:-OWRT}"
 TARGET_WORD="${WRT_WORD:-12345678}"
-
-escape_ucode_str() {
-	local str="$1"
-	str="${str//\\/\\\\}"
-	str="${str//\'/\\\'}"
-	printf '%s' "$str"
-}
 
 escape_sh_uci_str() {
 	local str="$1"
@@ -78,12 +73,10 @@ patch_wifi_template() {
 	local TPL="$1"
 	[ -f "$TPL" ] || return 0
 	if [[ "$TPL" == *".uc" ]]; then
-		local safe_ssid safe_key
-		safe_ssid=$(escape_sed "$(escape_ucode_str "$TARGET_SSID")")
-		safe_key=$(escape_sed "$(escape_ucode_str "$TARGET_WORD")")
-		sed -i "s/ssid: ['\"][^'\"]*['\"]/ssid: '$safe_ssid'/g" "$TPL" 2>/dev/null || true
-		sed -i "s/encryption: ['\"]none['\"]/encryption: 'psk2',\n\t\tkey: '$safe_key'/g" "$TPL" 2>/dev/null || true
-		sed -i "s/disabled:[[:space:]]*1/disabled: 0,\n\t\tcountry: 'CN'/g" "$TPL" 2>/dev/null || true
+		# 当前 wifi-scripts 只带 ucode 模板：默认国家码回退值是 'US'。
+		# 改为 'CN' 后，包括后续 `wifi config` 重新生成在内都使用中国监管域；
+		# 首次启动的默认 SSID/密钥由 /etc/uci-defaults/99-default-wifi 负责。
+		sed -i "s/configured_country || 'US'/configured_country || 'CN'/" "$TPL" 2>/dev/null || true
 	elif [[ "$TPL" == *".sh" ]]; then
 		local safe_ssid safe_key
 		safe_ssid=$(escape_sed "$(escape_sh_uci_str "$TARGET_SSID")")
@@ -106,90 +99,6 @@ fi
 
 WIFI_DEFAULTS_DIR="./package/base-files/files/etc/uci-defaults"
 mkdir -p "$WIFI_DEFAULTS_DIR"
-
-DEFAULT_WIFI_SCRIPT="$WIFI_DEFAULTS_DIR/99-default-wifi"
-cat << 'EOF_WIFI_HEAD' > "$DEFAULT_WIFI_SCRIPT"
-#!/bin/sh
-# 99-default-wifi: Athena AX6600 (JDCloud RE-CS-02) Default Wi-Fi Configuration
-
-SYS_PREFIX="${IPKG_INSTROOT:-${SIM_ROOT:-}}"
-
-EOF_WIFI_HEAD
-
-# 使用 printf %q 安全写入 SSID 与 KEY，彻底杜绝任何特殊字符引起的 sed 替换损坏或 shell 语法错误
-printf 'SSID=%q\nKEY=%q\n\n' "$TARGET_SSID" "$TARGET_WORD" >> "$DEFAULT_WIFI_SCRIPT"
-
-cat << 'EOF_WIFI_BODY' >> "$DEFAULT_WIFI_SCRIPT"
-# 在 rootfs 构建期 (IPKG_INSTROOT)：
-# 目标机物理射频硬件尚未探测，无线配置尚未就绪。
-# 必须退出非 0 状态以阻断 rootfs 构建阶段提前删除 (rm -f) 本初始化脚本，确保刷机后首次冷启动正常执行。
-if [ -n "$IPKG_INSTROOT" ]; then
-	[ -f "$IPKG_INSTROOT/etc/config/wireless" ] || exit 1
-fi
-
-# 检查是否为保留配置升级 (sysupgrade) 或系统已存在既有无线配置：
-# 在保留配置升级场景下，/etc/config/wireless 会在系统启动前被 sysupgrade 备份还原。
-# 出厂默认值（OWRT / 12345678）仅供全新刷机或恢复出厂设置（无既有无线配置）首次使用，
-# 严禁篡改或覆盖用户的自定义 SSID、密码、加密协议及射频参数！
-if [ -s "$SYS_PREFIX/etc/config/wireless" ] || [ -f "$SYS_PREFIX/etc/config/wireless" ]; then
-	exit 0
-fi
-
-WIFI_CMD="/sbin/wifi"
-if [ -n "$SYS_PREFIX" ] && [ -x "$SYS_PREFIX/sbin/wifi" ]; then
-	WIFI_CMD="$SYS_PREFIX/sbin/wifi"
-elif ! [ -x "$WIFI_CMD" ]; then
-	if command -v wifi >/dev/null 2>&1; then
-		WIFI_CMD="wifi"
-	else
-		exit 0
-	fi
-fi
-
-# 全新刷机 / 恢复出厂设置场景：调用 wifi config 探测并生成初始无线配置
-"$WIFI_CMD" config 2>/dev/null || true
-
-[ -s "$SYS_PREFIX/etc/config/wireless" ] || exit 0
-
-UCI_CMD="uci"
-if [ -n "$SYS_PREFIX" ]; then
-	UCI_CMD="uci -c $SYS_PREFIX/etc/config"
-fi
-# 配置三频物理射频设备 (radio0/1/2): 启用并设置国家码 CN
-dev_idx=0
-while $UCI_CMD -q get wireless.@wifi-device[$dev_idx] >/dev/null; do
-	$UCI_CMD -q set wireless.@wifi-device[$dev_idx].disabled='0'
-	$UCI_CMD -q set wireless.@wifi-device[$dev_idx].country='CN'
-	dev_idx=$((dev_idx + 1))
-done
-
-# 配置三频无线 AP 接口 (radio0/1/2): SSID、WPA2-PSK 加密与密码
-iface_idx=0
-while $UCI_CMD -q get wireless.@wifi-iface[$iface_idx] >/dev/null; do
-	$UCI_CMD -q set wireless.@wifi-iface[$iface_idx].ssid="$SSID"
-	$UCI_CMD -q set wireless.@wifi-iface[$iface_idx].encryption='psk2'
-	$UCI_CMD -q set wireless.@wifi-iface[$iface_idx].key="$KEY"
-	iface_idx=$((iface_idx + 1))
-done
-
-# 兼容命名接口段配置 (default_radio0/1/2)
-for r in 0 1 2; do
-	if $UCI_CMD -q get wireless.radio${r} >/dev/null; then
-		$UCI_CMD -q set wireless.radio${r}.disabled='0'
-		$UCI_CMD -q set wireless.radio${r}.country='CN'
-	fi
-	if $UCI_CMD -q get wireless.default_radio${r} >/dev/null; then
-		$UCI_CMD -q set wireless.default_radio${r}.ssid="$SSID"
-		$UCI_CMD -q set wireless.default_radio${r}.encryption='psk2'
-		$UCI_CMD -q set wireless.default_radio${r}.key="$KEY"
-	fi
-done
-
-$UCI_CMD commit wireless
-exit 0
-EOF_WIFI_BODY
-
-chmod +x "$DEFAULT_WIFI_SCRIPT"
 
 # =========================================================
 # 闪存寿命与存储保护：合规初始化每周 fstrim 定时调度 (防止高频 Docker 磨损 eMMC)
@@ -481,7 +390,7 @@ if [ -f "$CONF_FILE" ]; then
 	fi
 fi
 
-# 注：旧的 files/ 包内 99-athena-wifi 会在保留配置升级时强制覆写 WiFi 密码为占位符，已移除；无线默认配置统一交由上方 99-default-wifi 生成。
+# 注：旧的 files/ 包内 99-athena-wifi 会在保留配置升级时强制覆写 WiFi 密码为占位符，已移除；首次启动的无线默认配置统一交由 overlay 自带 /etc/uci-defaults/99-default-wifi。
 
 # ===================================================================
 # 自用定制：注入离线根文件系统 overlay（按现机软件与设置打包）

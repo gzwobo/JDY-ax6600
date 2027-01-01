@@ -151,6 +151,7 @@ jobs:
             etc/init.d/dockerman etc/init.d/istore etc/init.d/istoreenhance \
             etc/init.d/linkease-app-entry etc/init.d/tasks \
             etc/uci-defaults/95-athena-overlay-setup \
+            etc/uci-defaults/99-default-wifi \
             usr/bin/ks-cli \
             usr/sbin/iStoreEnhance usr/sbin/linkease-app-entry \
             usr/libexec/taskd \
@@ -369,6 +370,7 @@ jobs:
           overlay_root="$(dirname "$(dirname "$(dirname "$runtime_script")")")"
           for f in \
             etc/uci-defaults/95-athena-overlay-setup \
+            etc/uci-defaults/99-default-wifi \
             lib/upgrade/keep.d/ax6600-firstboot \
             etc/init.d/dockerman \
             usr/lib/lua/luci/controller/dockerman.lua \
@@ -405,6 +407,17 @@ jobs:
             "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
           grep -F "network.docker.device='docker0'" \
             "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
+          # First-boot Wi-Fi defaults: country CN + seeded default SSID/key
+          grep -F "touch /etc/ax6600-wifi-defaults-pending" "${runtime_script}"
+          grep -F "WIFI_COUNTRY='CN'" "${overlay_root}/etc/uci-defaults/99-default-wifi"
+          grep -F "WIFI_SSID='kam'" "${overlay_root}/etc/uci-defaults/99-default-wifi"
+          grep -F "WIFI_KEY='12345678'" "${overlay_root}/etc/uci-defaults/99-default-wifi"
+          grep -F "uci -q commit wireless" "${overlay_root}/etc/uci-defaults/99-default-wifi"
+          wifi_template="$(find work/source/package -type f -name mac80211.uc -print -quit)"
+          if [ -z "${wifi_template}" ] || ! grep -F "configured_country || 'CN'" "${wifi_template}" >/dev/null; then
+            echo "::error::wifi-scripts mac80211.uc default country was not switched to CN"
+            exit 1
+          fi
           {
             echo "# Runtime Defaults And Overlay Policy"
             echo
@@ -412,6 +425,7 @@ jobs:
             echo "- local-only custom feeds are disabled on first boot"
             echo "- first-boot LAN DHCP/firewall self-healing and Chinese LuCI default are embedded"
             echo "- classic Dockerman + iStore overlay and keep.d marker are embedded"
+            echo "- first-boot Wi-Fi defaults seed country CN and the default SSID/key"
           } > reports/apk-repositories-build.md
 
       - name: Collect firmware artifacts
