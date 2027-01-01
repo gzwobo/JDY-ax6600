@@ -27,19 +27,30 @@ class DefaultWifiScriptTests(unittest.TestCase):
             "WIFI_PENDING='/etc/ax6600-wifi-defaults-pending'",
             "WIFI_COUNTRY='CN'",
             'uci -q set "wireless.${section}.country=${WIFI_COUNTRY}"',
-            "uci -q set \"wireless.${section}.cell_density='0'\"",
+            'uci -q set "wireless.${section}.cell_density=0"',
             "upgrade_htmode \"$section\" '40'",
             "upgrade_htmode \"$section\" '80'",
-            "uci -q set \"wireless.${section}.acs_exclude_dfs='1'\"",
-            "uci -q set \"wireless.${section}.legacy_rates='0'\"",
+            'uci -q set "wireless.${section}.acs_exclude_dfs=1"',
+            'uci -q set "wireless.${section}.legacy_rates=0"',
             'uci -q set "wireless.${section}.ssid=${WIFI_SSID}"',
-            "uci -q set \"wireless.${section}.encryption='psk2+ccmp'\"",
+            'uci -q set "wireless.${section}.encryption=psk2+ccmp"',
             'uci -q set "wireless.${section}.key=${WIFI_KEY}"',
-            "uci -q set \"wireless.${section}.ieee80211w='1'\"",
+            'uci -q set "wireless.${section}.ieee80211w=1"',
             "uci -q commit wireless",
             '[ -f "$WIFI_PENDING" ] || exit 0',
         ):
             self.assertIn(marker, text)
+
+    def test_script_does_not_embed_quotes_inside_uci_values(self) -> None:
+        # uci stores everything after '=' literally: `uci set "a.b='0'"`
+        # would persist the value `'0'` including quotes and make config_get_bool
+        # treat it as truthy. Guard against that writing style forever.
+        import re
+
+        for path in (WIFI_SCRIPT,):
+            text = path.read_text(encoding="utf-8")
+            bad = re.findall(r'"[^"\n]*=\'[^"\n]*\'"', text)
+            self.assertEqual(bad, [], f"quoted uci values in {path}: {bad}")
 
     def test_script_ssid_and_key_match_manifest(self) -> None:
         manifest = load_yaml(REPO_ROOT / "targets" / "ax6600" / "manifest.yml")

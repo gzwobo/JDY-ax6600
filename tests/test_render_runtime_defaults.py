@@ -53,12 +53,19 @@ class RuntimeDefaultsTests(unittest.TestCase):
         self.assertIn("uci -q set luci.main.lang=\"$LUCI_LANG\"", rendered)
         self.assertIn("uci -q set dhcp.lan.dhcpv4='server'", rendered)
         self.assertIn("uci -q set dhcp.lan.ignore='0'", rendered)
-        self.assertIn("uci -q set \"firewall.${section}.flow_offloading_hw='0'\"", rendered)
+        self.assertIn('uci -q set "firewall.${section}.flow_offloading=1"', rendered)
+        self.assertIn('uci -q set "firewall.${section}.flow_offloading_hw=0"', rendered)
+        self.assertNotIn("flow_offloading_hw='0'", rendered)
+        self.assertIn("uci -q commit wireless || true", rendered)
+        self.assertIn("if [ -f /etc/config/wireless ]; then", rendered)
         self.assertIn("uci -q set network.lan.device='br-lan'", rendered)
         self.assertIn("Allow-AX6600-LAN-DHCP", rendered)
         self.assertIn("Allow-AX6600-LAN-Admin", rendered)
         self.assertIn("FIRSTBOOT_MARK='/etc/ax6600-firstboot-applied'", rendered)
         self.assertIn("touch /etc/ax6600-wifi-defaults-pending", rendered)
+        # Values must never carry literal single quotes: uci stores the text
+        # after '=' verbatim, so `"a.b='0'"` would persist "'0'" (truthy).
+        self.assertNotRegex(rendered, r"\"[^\"\n]*='[^\"\n]*'\"")
 
 
 if __name__ == "__main__":
