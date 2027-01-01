@@ -414,7 +414,7 @@ jobs:
           grep -F "WIFI_KEY='12345678'" "${overlay_root}/etc/uci-defaults/99-default-wifi"
           grep -F "uci -q commit wireless" "${overlay_root}/etc/uci-defaults/99-default-wifi"
           wifi_template="$(find work/source/package -type f -name mac80211.uc -print -quit)"
-          if [ -z "${wifi_template}" ] || ! grep -F "configured_country || 'CN'" "${wifi_template}" >/dev/null; then
+          if [ -z "${wifi_template}" ] || ! grep -Eq "configured_country \|\| 'CN'|board\.wlan\.defaults\.country \|\| 'CN'" "${wifi_template}" >/dev/null; then
             echo "::error::wifi-scripts mac80211.uc default country was not switched to CN"
             exit 1
           fi

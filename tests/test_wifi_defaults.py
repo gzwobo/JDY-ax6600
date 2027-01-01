@@ -64,6 +64,7 @@ class WifiTemplatePatchTests(unittest.TestCase):
     def test_legacy_settings_switches_mac80211_uc_country_fallback_to_cn(self) -> None:
         script = (REPO_ROOT / "scripts" / "legacy_settings.sh").read_text(encoding="utf-8")
         self.assertIn("configured_country || 'US'/configured_country || 'CN'", script)
+        self.assertIn("country = board.wlan.defaults.country || 'CN';", script)
         self.assertNotIn("DEFAULT_WIFI_SCRIPT", script)
 
 

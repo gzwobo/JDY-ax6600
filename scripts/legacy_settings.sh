@@ -77,6 +77,9 @@ patch_wifi_template() {
 		# 改为 'CN' 后，包括后续 `wifi config` 重新生成在内都使用中国监管域；
 		# 首次启动的默认 SSID/密钥由 /etc/uci-defaults/99-default-wifi 负责。
 		sed -i "s/configured_country || 'US'/configured_country || 'CN'/" "$TPL" 2>/dev/null || true
+		# ax6600-source (6.12) 的 mac80211.uc 没有 configured_country 回退，国家码直接取
+		# board.wlan.defaults.country；这里补 CN 兜底，保证出厂生成的默认无线配置即为 CN。
+		sed -i "s/country = board.wlan.defaults.country;/country = board.wlan.defaults.country || 'CN';/" "$TPL" 2>/dev/null || true
 	elif [[ "$TPL" == *".sh" ]]; then
 		local safe_ssid safe_key
 		safe_ssid=$(escape_sed "$(escape_sh_uci_str "$TARGET_SSID")")

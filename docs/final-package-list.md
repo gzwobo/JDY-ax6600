@@ -7,17 +7,16 @@ This is the current "compile it in by default" package direction for AX6600 / RE
 - `luci-app-athena-led`
 - `luci-i18n-athena-led-zh-cn`
 
-These are already referenced by the `jdcloud_re-cs-02` device definition in the selected upstream.
+These are already referenced by the `jdcloud_re-cs-02` device definition in `zhyzhaogit/ax6600-source`; the weather-enhanced `athena-led` / `luci-app-athena-led` packages are cloned by `scripts/legacy_packages.sh` and a stub `luci-i18n-athena-led-zh-cn` package is generated to avoid the missing translation package.
 
 ## Default Enabled Profiles
 
-- `memory-boost`
-- `services`
-- `proxy-stack`
-- `connectivity`
-- `storage-nas`
-- `usb-network`
-- `docker`
+- `plus-legacy`
+
+The default build is the run31 `plus-legacy` plugin set (OpenClash, mosdns, homebox,
+bandix, mini-diskmanager, Samba4, classic Lua Dockerman + iStore overlay, WireGuard,
+USB printer/p910nd, plus the standard tools). The profile fragments from the original
+upstream repo remain available but are not enabled by default.
 
 ## Final Default Package Set
 

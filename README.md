@@ -10,7 +10,7 @@ English documentation is available below.
 
 - 目标设备：`JDCloud RE-CS-02 / AX6600`
 - OpenWrt target：`qualcommax/ipq60xx`
-- 默认源码：`VIKINGYFY/immortalwrt@owrt`（固定到 2027-01-01 最新优化提交 `5dc2fa24b2`）
+- 默认源码：由 `zhyzhaogit/ax6600-firmware` 产品层管线构建，固件源码为 `zhyzhaogit/ax6600-source@ax6600-stable`（固定到已验证提交 `33de2be0eb62`，内核 6.12 / NSS 固件 11.4）
 - 固件产物：同时生成 `factory.bin` 和 `sysupgrade.bin`
 - 默认 LAN：`192.168.2.1`（管理密码为空，首次登录直接进入 LuCI）
 - 默认无线：SSID `kam`，密码 `12345678`（WPA2-PSK / AES，国家码 CN，首次开机自动写入）
@@ -128,7 +128,8 @@ targets/ax6600/             设备 manifest、上游、兼容矩阵、功能策�
 
 本项目参考并跟踪了以下项目：
 
-- [VIKINGYFY/immortalwrt](https://github.com/VIKINGYFY/immortalwrt)
+- [zhyzhaogit/ax6600-firmware](https://github.com/zhyzhaogit/ax6600-firmware)
+- [zhyzhaogit/ax6600-source](https://github.com/zhyzhaogit/ax6600-source)
 - [ones20250/immortalwrt_ipq](https://github.com/ones20250/immortalwrt_ipq)
 - [ones20250/Openwrt-AX6600](https://github.com/ones20250/Openwrt-AX6600)
 - [ZqinKing/wrt_release](https://github.com/ZqinKing/wrt_release)
@@ -158,7 +159,7 @@ This repository is the product layer of the firmware line. It does not simply co
 
 - Device: `JDCloud RE-CS-02 / AX6600`
 - OpenWrt target: `qualcommax/ipq60xx`
-- Default source: `VIKINGYFY/immortalwrt@owrt` (pinned to the 2027-01-01 tip `5dc2fa24b2`)
+- Default source: built by the `zhyzhaogit/ax6600-firmware` pipeline from `zhyzhaogit/ax6600-source@ax6600-stable` (pinned to the verified commit `33de2be0eb62`, kernel 6.12 / NSS firmware 11.4)
 - Firmware artifacts: both `factory.bin` and `sysupgrade.bin`
 - Default LAN: `192.168.2.1` (empty root password; LuCI opens directly on first login)
 - Default Wi-Fi: SSID `kam`, key `12345678` (WPA2-PSK/AES, country CN, seeded on first boot)

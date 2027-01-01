@@ -29,7 +29,7 @@ source_selection:
   preferred_upstream: "source-primary"
   bootstrap_upstream: "source-primary"
   fallback_upstream: "fallback-upstream"
-  preferred_branch: "owrt"
+  preferred_branch: "ax6600-stable"
 
 config_fragments:
   base:

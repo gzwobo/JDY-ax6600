@@ -42,11 +42,6 @@ profiles:
       - "luci-app-p910nd"
       - "luci-app-samba4"
       - "samba4-server"
-      - "luci-app-qca-ppe-qos"
-      - "qca-ppe-qos"
-      - "luci-app-fullconenat-sonic"
-      - "fullconenat-sonic"
-      - "luci-app-router-tool"
       - "luci-app-arpbind"
       - "athena-led"
       - "luci-app-athena-led"
@@ -92,7 +87,7 @@ profiles:
 
 sources:
   built_in:
-    - "VIKINGYFY/immortalwrt target/linux/qualcommax/image/ipq60xx.mk"
+    - "zhyzhaogit/ax6600-source target/linux/qualcommax/image/ipq60xx.mk"
   official_feeds:
     - "immortalwrt/packages"
     - "immortalwrt/luci"
@@ -101,6 +96,6 @@ sources:
   custom_packages:
     - "vernesong/OpenClash"
     - "sirpdboy/luci-app-partexp"
-    - "ones20250/packages (luci-app-timewol/luci-app-wolplus/luci-app-wolultra)"
+    - "ones20250/packages (luci-app-wolultra)"
     - "sbwml/luci-app-mosdns v5"
     - "unraveloop/JDC-AX6600-Athena-LED-Controller v2.4.0"

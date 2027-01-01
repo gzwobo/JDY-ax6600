@@ -2,11 +2,13 @@ version: 1
 repositories:
   source-primary:
     role: primary-source
-    repo: VIKINGYFY/immortalwrt
-    branch: owrt
-    ref: 5dc2fa24b25344ffdbe9eb97e1639541495801e3
+    repo: zhyzhaogit/ax6600-source
+    branch: ax6600-stable
+    ref: 33de2be0eb62b6959c48d26b4b70376bf4d14d8c
     enabled: true
-    note: AX6600 baseline pinned to the 2027-01-01 owrt tip (ath11k/NSS, ipq60xx RE-CS and PPE/QoS fixes plus mac80211/PPE offload fixes); supersedes the earlier b53e8d0 and 56e3bd61 pins.
+    note: AX6600 baseline follows zhyzhaogit/ax6600-firmware main (source-primary =
+      zhyzhaogit/ax6600-source@ax6600-stable), pinned to the known-good commit
+      33de2be0eb62b6959c48d26b4b70376bf4d14d8c (kernel 6.12, NSS firmware 11.4).
   source-upstream:
     role: upstream-source
     repo: ones20250/immortalwrt_ipq
