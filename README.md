@@ -10,14 +10,15 @@ English documentation is available below.
 
 - 目标设备：`JDCloud RE-CS-02 / AX6600`
 - OpenWrt target：`qualcommax/ipq60xx`
-- 默认源码：`zhyzhaogit/ax6600-source@ax6600-stable`
+- 默认源码：`VIKINGYFY/immortalwrt@owrt`（固定到 2027-01-01 最新优化提交 `56e3bd61a5`）
 - 固件产物：同时生成 `factory.bin` 和 `sysupgrade.bin`
-- 默认 LAN：`192.168.2.1`
+- 默认 LAN：`192.168.2.1`（管理密码为空，首次登录直接进入 LuCI）
+- 默认无线：SSID `kam`，密码 `12345678`（WPA2-PSK / AES，国家码 CN，首次开机自动写入）
 - 默认主题：`luci-theme-argon`
-- 默认语言：中文优先，语言包按可用性尽量集成
-- 包管理：使用新版 `apk` 生态，不混用 `opkg` / iStore
+- 默认语言：中文（`luci.main.lang=zh_cn`，系统与插件均带中文翻译）
+- 包管理：使用新版 `apk` 生态，并内置 iStore 应用商店 / KSpeeder 加速（overlay 形式，不破坏 apk 仓库策略）
 
-最新固件请到 [Releases](https://github.com/zhyzhaogit/ax6600-firmware/releases) 下载。
+最新固件请到 [Releases](https://github.com/gzwobo/JDY-ax6600/releases) 下载。
 
 ## 固件特性
 
@@ -127,7 +128,7 @@ targets/ax6600/             设备 manifest、上游、兼容矩阵、功能策�
 
 本项目参考并跟踪了以下项目：
 
-- [zhyzhaogit/ax6600-source](https://github.com/zhyzhaogit/ax6600-source)
+- [VIKINGYFY/immortalwrt](https://github.com/VIKINGYFY/immortalwrt)
 - [ones20250/immortalwrt_ipq](https://github.com/ones20250/immortalwrt_ipq)
 - [ones20250/Openwrt-AX6600](https://github.com/ones20250/Openwrt-AX6600)
 - [ZqinKing/wrt_release](https://github.com/ZqinKing/wrt_release)
@@ -157,13 +158,15 @@ This repository is the product layer of the firmware line. It does not simply co
 
 - Device: `JDCloud RE-CS-02 / AX6600`
 - OpenWrt target: `qualcommax/ipq60xx`
-- Default source: `zhyzhaogit/ax6600-source@ax6600-stable`
+- Default source: `VIKINGYFY/immortalwrt@owrt` (pinned to the 2027-01-01 tip `56e3bd61a5`)
 - Firmware artifacts: both `factory.bin` and `sysupgrade.bin`
-- Default LAN: `192.168.2.1`
+- Default LAN: `192.168.2.1` (empty root password; LuCI opens directly on first login)
+- Default Wi-Fi: SSID `kam`, key `12345678` (WPA2-PSK/AES, country CN, seeded on first boot)
 - Default theme: `luci-theme-argon`
-- Package manager: APK-based snapshots; this project does not mix in opkg/iStore by default
+- Default language: Chinese (`luci.main.lang=zh_cn`)
+- Package manager: APK-based snapshots plus an overlay-provided iStore / KSpeeder experience
 
-Download the latest firmware from [Releases](https://github.com/zhyzhaogit/ax6600-firmware/releases).
+Download the latest firmware from [Releases](https://github.com/gzwobo/JDY-ax6600/releases).
 
 ## Highlights
 

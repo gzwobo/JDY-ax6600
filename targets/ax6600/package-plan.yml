@@ -92,7 +92,7 @@ profiles:
 
 sources:
   built_in:
-    - "ones20250/immortalwrt_ipq target/linux/qualcommax/image/ipq60xx.mk"
+    - "VIKINGYFY/immortalwrt target/linux/qualcommax/image/ipq60xx.mk"
   official_feeds:
     - "immortalwrt/packages"
     - "immortalwrt/luci"
