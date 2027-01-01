@@ -91,6 +91,12 @@ jobs:
           CONFIG_PACKAGE_kmod-nft-compat=y
           CONFIG_PACKAGE_iptables-nft=y
           EOF
+          # Argon is the AX6600 default theme but is not in the official OpenWrt feed.
+          cat >> feeds.conf.default <<'EOF'
+          src-git argon https://github.com/jerrykuku/luci-theme-argon.git;master
+          EOF
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
           make defconfig
           echo "=== resolved key symbols ==="
           grep -E '^(CONFIG_TARGET_armsr_armv8_DEVICE_generic|CONFIG_PACKAGE_luci-theme-argon|CONFIG_PACKAGE_luci-compat|CONFIG_PACKAGE_luci-lua-runtime|CONFIG_PACKAGE_dockerd|CONFIG_KERNEL_CGROUP_DEVICE)=' .config
