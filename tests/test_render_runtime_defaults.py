@@ -47,7 +47,7 @@ class RuntimeDefaultsTests(unittest.TestCase):
             rendered = (root / "runtime-defaults").read_text(encoding="utf-8")
 
         self.assertEqual(result, 0)
-        self.assertIn("LOCAL_ONLY_FEEDS='openclash passwall'", rendered)
+        self.assertIn("LOCAL_ONLY_FEEDS='openclash passwall nss_packages sqm_scripts_nss'", rendered)
         self.assertIn("/etc/apk/repositories.d/distfeeds.list", rendered)
         self.assertIn("LUCI_LANG='zh_cn'", rendered)
         self.assertIn("uci -q set luci.main.lang=\"$LUCI_LANG\"", rendered)

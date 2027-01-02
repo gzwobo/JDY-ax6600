@@ -21,7 +21,7 @@ if $USE_APK; then
     LISTS_DIR=${IS_ROOT}/apk
     APK_CONF=${IS_ROOT}/etc/apk.conf
     FEEDS_SERVER=https://istore.istoreos.com/repo-apk
-    FEEDS_SERVER_MIRRORS="https://repo.istoreos.com/repo-apk"
+    FEEDS_SERVER_MIRRORS=""
     ISTORE_INDEX=$FEEDS_SERVER/all/store/packages.adb
     META_DIR=/lib/apk
 

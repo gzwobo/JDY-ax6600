@@ -44,7 +44,13 @@ def main() -> int:
     args = parse_args()
     manifest = load_yaml(REPO_ROOT / args.manifest)
     defaults = manifest["network_defaults"]
-    local_only_feeds = custom_feed_names(REPO_ROOT / args.feeds)
+    # ax6600-source feeds.conf.default declares these third-party feeds, whose
+    # packages are compiled into the image but have no remote APK index at
+    # downloads.immortalwrt.org (requesting them yields 404 / wget error 8).
+    local_only_feeds = custom_feed_names(REPO_ROOT / args.feeds) + [
+        "nss_packages",
+        "sqm_scripts_nss",
+    ]
 
     lan_ip = shell_quote(defaults["lan_ip"])
     ssid = shell_quote(defaults["ssid"])
