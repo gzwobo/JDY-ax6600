@@ -402,6 +402,9 @@ jobs:
             "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
           grep -F "dockerd.dockerman.socket_path" \
             "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
+          # Docker engine DNS must point at the router dnsmasq (avoids blocked 8.8.8.8 fallback)
+          grep -F "dockerd.globals.dns='192.168.2.1'" \
+            "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
           # Docker bridge network interface referenced by the docker firewall zone
           grep -F "network.docker='interface'" \
             "${overlay_root}/etc/uci-defaults/95-athena-overlay-setup"
